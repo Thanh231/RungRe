@@ -1,0 +1,29 @@
+name: Build IPA
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build
+        run: |
+          set -eo pipefail
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -project RungRe.xcodeproj -scheme RungRe -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+      - name: Pack
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/RungRe.app Payload/
+          zip -qry RungRe.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RungRe-ipa
+          path: RungRe.ipa
+          if-no-files-found: error
